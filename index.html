@@ -89,10 +89,33 @@ nav{border-bottom:1px solid #36BFFF55;box-shadow:0 6px 24px #36BFFF22}nav button
 .hero h1{letter-spacing:.06em}.orbit{position:relative;height:0}.orbit i{position:absolute;left:50%;top:-91px;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px var(--gold);animation:orbit 7s linear infinite}
 @keyframes orbit{from{transform:rotate(0) translateX(115px)}to{transform:rotate(360deg) translateX(115px)}}
 .ticker{overflow:hidden;white-space:nowrap;border-block:1px solid #36BFFF55;margin:0 0 26px;color:var(--blue);font:600 .8rem Orbitron,sans-serif;padding:6px 0}.ticker span{display:inline-block;padding-left:100%;animation:tick 30s linear infinite}@keyframes tick{to{transform:translateX(-100%)}}
+.signal{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);width:min(360px,92vw);z-index:55;border-color:var(--gold);background:var(--bg2)}.ticker{white-space:normal;text-align:center}.ticker span{padding:0;animation:none}#forbidden .panel{text-align:center;font-family:Orbitron,sans-serif;border-color:var(--red)}
+#stage,#stage *{touch-action:none;-webkit-touch-callout:none}#stick b{position:absolute;font-size:11px;opacity:.8;pointer-events:none}#stick b:nth-of-type(1){left:42px;top:4px}#stick b:nth-of-type(2){left:42px;bottom:4px}#stick b:nth-of-type(3){left:6px;top:40px}#stick b:nth-of-type(4){right:6px;top:40px}#stick i{pointer-events:none}
+@media(max-width:700px){nav{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding:8px}nav button{flex:none;padding:5px 11px}}#stage.full #hud{top:62px}
+#stick{width:124px;height:124px;left:14px;bottom:18px;z-index:3}#stick i{left:43px;top:43px}#stick b:nth-of-type(1),#stick b:nth-of-type(2){left:56px}#stick b:nth-of-type(3),#stick b:nth-of-type(4){top:54px}@media(max-width:520px){#pad{display:grid;grid-template-columns:56px 56px;right:10px;bottom:14px}}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 <canvas id="sky"></canvas>
+<!-- ========== LOGIN / REGISTRIERUNG ========== -->
+<div id="authBox" style="position:fixed;inset:0;background:#000c;z-index:100;display:flex;align-items:center;justify-content:center;">
+  <div class="panel" style="width:min(360px,92vw);text-align:center;">
+    <h2 style="margin-top:0">Galaxy Archive</h2>
+    <p id="authMsg" style="color:var(--gold);min-height:1.4em"></p>
+    
+    <input id="authEmail" type="email" placeholder="E-Mail" style="width:100%;margin:6px 0;padding:10px;border-radius:12px;">
+    <input id="authPass" type="password" placeholder="Passwort (min. 6 Zeichen)" style="width:100%;margin:6px 0;padding:10px;border-radius:12px;">
+    
+    <div class="row" style="justify-content:center;margin-top:14px">
+      <button id="btnLogin">Anmelden</button>
+      <button id="btnRegister">Registrieren</button>
+    </div>
+    
+    <button id="btnGuest" style="margin-top:12px;border-color:var(--gold)">Als Gast weiterspielen</button>
+  </div>
+</div>
+<!-- ========================================== -->
 <svg id="ship" width="220" height="90" viewBox="0 0 220 90" aria-hidden="true"><defs>
 <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f8"/><stop offset=".45" stop-color="#9aabbd"/><stop offset=".55" stop-color="#66778a"/><stop offset="1" stop-color="#2b3644"/></linearGradient>
 <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a5868"/><stop offset="1" stop-color="#1d2530"/></linearGradient>
@@ -118,16 +141,20 @@ nav{border-bottom:1px solid #36BFFF55;box-shadow:0 6px 24px #36BFFF22}nav button
 <div class="today"><div class="panel"><h3>✨ Fakt des Tages</h3><p id="daily"></p></div><div class="panel"><h3>👤 Charakter des Tages</h3><p id="cotd"></p></div></div></section>
 <section id="map"><h2>Galaxy Map</h2><div class="grid" id="planets"></div><div id="pinfo"></div></section>
 <section id="arena"><h2>Lightsaber Arena</h2>
-<p id="help">Duell: Besiege deinen Gegner. PC: Maus oder W A S D laufen (im Vollbild dreht die Maus die Kamera, W A S D läuft, Strg gibt die Maus frei), Linksklick schlagen, Q blocken, Leertaste springen, E Macht-Stoß. Handy: Joystick und Tasten. Holt der Gegner aus, dann blocke oder spring.</p>
+<p id="help">Duell: Besiege deinen Gegner. PC: Maus oder W A S D laufen (im Vollbild dreht die Maus die Kamera, W A S D läuft, Strg gibt die Maus frei), Linksklick schlagen, Q blocken, Leertaste springen, E Macht-Stoß. Handy: Joystick unten links ziehen, sonst irgendwo wischen zum Umschauen. Holt der Gegner aus, dann blocke oder spring.</p>
 <div class="row"><select id="foe" aria-label="Gegner"><option value="1">Gegner: Leicht</option><option value="1.35">Gegner: Mittel</option><option value="1.75">Gegner: Schwer</option></select><select id="color" aria-label="Klingenfarbe"></select><select id="hilt" aria-label="Lichtschwert"></select><select id="place" aria-label="Arena"></select><select id="skin" aria-label="Charakter"></select><select id="fx" aria-label="Animation"></select><button id="go">Start gegen Computer</button><button id="online">🌐 Online-Duell</button><button id="fsopen">⛶ Vollbild</button></div>
 <p id="netinfo">Online: Beide öffnen diese Seite, gehen in die Arena und drücken „Online-Duell“.</p>
-<div id="stage"><div id="view"></div><div id="hud"></div><div id="top"><button id="again">▶ Start</button><button id="fs" aria-label="Vollbild umschalten">⛶</button></div><div id="stick"><i></i></div><div id="pad"><button data-a="j">⚔️<small>Schlag</small></button><button data-a=" ">⤴️<small>Sprung</small></button><button data-a="q">🛡️<small>Block</small></button><button data-a="k">✋<small>Macht</small></button></div></div>
+<div id="stage"><div id="view"></div><div id="hud"></div><div id="top"><button id="again">▶ Start</button><button id="fs" aria-label="Vollbild umschalten">⛶</button></div><div id="stick"><i></i><b>▲</b><b>▼</b><b>◀</b><b>▶</b></div><div id="pad"><button data-a="j">⚔️<small>Schlag</small></button><button data-a=" ">⤴️<small>Sprung</small></button><button data-a="q">🛡️<small>Block</small></button><button data-a="k">✋<small>Macht</small></button></div></div>
 <p id="xp" aria-live="polite"></p></section>
 <section id="db"><h2>Jedi Database</h2><input id="q" placeholder="🔍 Suche: Vader, Jedi, Imperium …" aria-label="Suche"><div class="row" id="chips"></div><div id="einfo"></div><div class="grid row" id="entries"></div></section>
 <section id="quiz"><h2>Holocron-Quiz</h2><p>10 Fragen, 10 Punkte je Treffer. Ab 60 Punkten öffnet sich das Holocron.</p><div id="holo" aria-label="Holocron"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div></div><p id="secret" aria-live="polite"></p><div class="row mid" id="levels"></div><p id="qbest"></p><div id="qbox"></div></section>
 <section id="hangar"><h2>Starship Hangar</h2><div class="row" id="sides"></div><div class="grid" id="ships"></div></section>
 <section id="shop"><h2>Shop</h2><div class="row shophead"><p id="wallet" aria-live="polite"></p><button id="gift"></button></div><h3>Heute neu</h3><div class="grid" id="daydeal"></div><h3>Sortiment und deine Sachen</h3><div class="grid" id="items"></div></section>
 <section id="more"><h2>Entdecken</h2><div class="panel"><h3>⚖️ Auf welcher Seite stehst du?</h3><div id="side"></div></div><div class="panel"><h3>🎛️ Soundboard</h3><div class="row" id="sounds"></div></div><div class="panel"><h3>🕰️ Galaktische Zeitleiste</h3><p>Tippe ein Ereignis an.</p><ol id="line"></ol></div></section>
+<section id="mission"><h2>Missionen</h2><div id="mlist"></div></section>
+<section id="inv"><h2>Inventar</h2><div class="grid" id="ilist"></div></section>
+<section id="profil"><h2>Spielerprofil</h2><div class="panel"><div class="row"><input id="pname" placeholder="Dein Name" maxlength="20" aria-label="Name"><select id="pside" aria-label="Bevorzugte Seite"><option>Helle Seite</option><option>Dunkle Seite</option></select></div><div id="pstats"></div></div><div class="panel"><h3>🔐 Alte Codes</h3><div class="codeform row"><input placeholder="Geheimcode" aria-label="Geheimcode" autocomplete="off"><button>Senden</button><span></span></div></div></section>
+<section id="forbidden"><h2>The Forbidden Archive</h2><div class="panel"><p id="ftext"></p><div id="fform"><div class="codeform row"><input placeholder="Geheimcode" aria-label="Geheimcode" autocomplete="off"><button>Senden</button><span></span></div></div></div></section>
 <section id="ach"><h2>Erfolge</h2><div id="alist"></div></section>
 <section id="dark"><h2 style="color:var(--red)">The Dark Archives</h2><div class="panel">Die Todesstern-Pläne sind der Auslöser der Handlung von „Eine neue Hoffnung“.<br><br>Darth Vaders Atemgeräusch entstand mit einem Tauchregler.<br><br>Yodas Stimme und Puppenführung stammen von Frank Oz.</div></section>
 </main>
@@ -137,22 +164,114 @@ nav{border-bottom:1px solid #36BFFF55;box-shadow:0 6px 24px #36BFFF22}nav button
 const $=s=>document.querySelector(s),pick=a=>a[Math.random()*a.length|0];
 let S={xp:0,planets:[],best:0,ach:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('ga')||'{}'))}catch(e){}
+const SUPABASE_URL = 'https://rswsmysmdavunazwnzvo.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJzd3NteXNtZGF2dW5henduenZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzMTg4MjgsImV4cCI6MjExMzg5NDgyOH0.6EYSw1O3hNWQWFqNJcyCWdeGiU8Gna0ZxvK3oV8FHAs';const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+// ========== AUTH FUNKTIONEN ==========
+async function register() {
+  const email = $('#authEmail').value.trim();
+  const pass = $('#authPass').value;
+  if (!email || pass.length < 6) {
+    $('#authMsg').textContent = 'Bitte E-Mail und Passwort (mind. 6 Zeichen) eingeben.';
+    return;
+  }
+  const { data, error } = await sb.auth.signUp({ email, password: pass });
+  if (error) {
+    $('#authMsg').textContent = 'Fehler: ' + error.message;
+  } else {
+    $('#authMsg').textContent = '✅ Konto erstellt! Du bist jetzt angemeldet.';
+    setTimeout(() => $('#authBox').style.display = 'none', 1500);
+  }
+}
+
+async function login() {
+  const email = $('#authEmail').value.trim();
+  const pass = $('#authPass').value;
+  if (!email || !pass) {
+    $('#authMsg').textContent = 'Bitte E-Mail und Passwort eingeben.';
+    return;
+  }
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+  if (error) {
+    $('#authMsg').textContent = 'Fehler: ' + error.message;
+  } else {
+    $('#authMsg').textContent = '✅ Willkommen zurück!';
+    setTimeout(() => $('#authBox').style.display = 'none', 1200);
+  }
+}
+
+function guest() {
+  $('#authBox').style.display = 'none';
+}
+
+// Buttons verbinden
+$('#btnRegister').onclick = register;
+$('#btnLogin').onclick = login;
+$('#btnGuest').onclick = guest;
+
+// Prüfen ob schon eingeloggt
+sb.auth.getSession().then(({ data }) => {
+  if (data.session) {
+    $('#authBox').style.display = 'none';
+  }
+});
+// Spielstand vom Server laden
+async function loadOnlineSave() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return;
+
+  const { data, error } = await sb
+    .from('saves')
+    .select('data')
+    .eq('id', session.user.id)
+    .single();
+
+  if (data && data.data) {
+    Object.assign(S, data.data);
+    localStorage.setItem('ga', JSON.stringify(S));
+    console.log('Online-Spielstand geladen');
+    if (typeof homeStats === 'function') homeStats();
+  }
+}
+
+// Beim Start und nach Login laden
+sb.auth.onAuthStateChange((event, session) => {
+  if (session) {
+    loadOnlineSave();
+    if ($('#authBox')) $('#authBox').style.display = 'none';
+  }
+});
+// =====================================
+console.log('Supabase verbunden:', !!sb);
 S.own=S.own||[];S.off=S.off||[];S.spent=S.spent||0;
 const has=id=>S.own.includes(id)&&!S.off.includes(id);
 const ITEMS=[['pink','Pinke Klinge',100,'Ein Lichtschwert in Neonpink.','#ff4fd8'],['orange','Orange Klinge',100,'Leuchtet wie ein Sonnenuntergang.','#ff9a1f'],['cyan','Türkise Klinge',150,'Kühles Türkis.','#2fffe0'],
 ['aura','Macht-Aura',150,'Ein leuchtender Ring begleitet deine Schritte.'],['gcape','Goldenes Cape',200,'Für den großen Auftritt.'],['buddy','Begleitdroide',250,'Ein kleiner Droide schwebt neben dir.'],
 ['crown','Krone des Champions',300,'Glänzt auf deinem Kopf.'],['life','Extra-Leben',400,'20 Lebenspunkte mehr im Duell.'],['boost','XP-Booster',500,'Doppelte XP nach jeder Runde.']];
-const save=()=>{try{localStorage.setItem('ga',JSON.stringify(S))}catch(e){}};
+const save = async () => {
+  try {
+    localStorage.setItem('ga', JSON.stringify(S));
+  } catch(e) {}
+
+  // Online speichern, wenn eingeloggt
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    await sb.from('saves').upsert({
+      id: session.user.id,
+      data: S,
+      updated_at: new Date().toISOString()
+    });
+  }
+};
 const say=t=>$('#say').textContent=t;
 const award=a=>{if(!S.ach.includes(a)){S.ach.push(a);save();say('BEEP! Erfolg freigeschaltet: '+a);toast(a)}};
 const facts=['R2-D2 ist in allen neun Filmen der Skywalker-Saga dabei.','„Eine neue Hoffnung“ kam 1977 in die Kinos.','Yoda wird rund 900 Jahre alt.','Han Solo prahlt, den Kessel-Flug in unter zwölf Parsec geschafft zu haben.','Mace Windus Lichtschwert leuchtet violett.'];
 const day=Math.floor(Date.now()/864e5);
 $('#daily').textContent=facts[day%facts.length];
 
-const pages=[['home','🏠 Home'],['map','🌌 Map'],['arena','⚔️ Arena'],['db','📚 Database'],['quiz','🧠 Holocron'],['hangar','🚀 Hangar'],['shop','🛒 Shop'],['more','✨ Entdecken'],['ach','🏆 Erfolge']];
+const pages=[['home','🏠 Home'],['map','🌌 Map'],['arena','⚔️ Arena'],['db','📚 Database'],['quiz','🧠 Holocron'],['hangar','🚀 Hangar'],['shop','🛒 Shop'],['more','✨ Entdecken'],['ach','🏆 Erfolge'],['mission','🗺️ Missionen'],['inv','🎒 Inventar'],['profil','👤 Profil'],['forbidden','???']];
 pages.forEach(([id,n])=>{const b=document.createElement('button');b.textContent=n;b.dataset.p=id;b.onclick=()=>show(id);$('#nav').append(b)});
 const th=document.createElement('button');th.textContent='☀️/🌙';th.setAttribute('aria-label','Hell oder dunkel');th.onclick=()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme=='light'?'':'light'};$('#nav').append(th);
-function show(id){running=false;if(id!='arena')leaveNet();$('#droid').style.display=id=='arena'?'none':'';document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id==id));document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==id));if(id=='ach')achievements();if(id=='shop')shop();if(id=='map')buildMap();if(id=='home'&&window.homeReady)homeStats();if(id=='arena')arena()}
+function show(id){running=false;if(id!='arena')leaveNet();$('#droid').style.display=id=='arena'?'none':'';document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id==id));document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p==id));if(id=='ach')achievements();if(id=='shop')shop();if(id=='map')buildMap();if(window.homeReady)extra(id);if(id=='home'&&window.homeReady)homeStats();if(id=='arena')arena()}
 
 const sky=$('#sky'),c=sky.getContext('2d'),stars=Array.from({length:170},()=>[Math.random(),Math.random(),Math.random()*2+.3]);let warp=0;
 (function draw(){const w=sky.width=innerWidth,h=sky.height=innerHeight;c.fillStyle=document.documentElement.dataset.theme=='light'?'#5b7ca8':'#fff';stars.forEach(s=>{s[1]=(s[1]+s[2]*(warp?.02:.0002))%1;c.fillRect(s[0]*w,s[1]*h,s[2],warp?s[2]*40:s[2])});requestAnimationFrame(draw)})();
@@ -176,6 +295,11 @@ const P=[['Tatooine','desert',['#8a5a2b','#d39a52','#f0d095'],['Kreist um zwei S
 ['Alderaan','earth',['#245f9e','#5a9457','#d8d8c0'],['Leia wuchs hier auf.','Bail Organa vertrat den Planeten.','Galt als friedliche Welt.','Der erste Todesstern zerstörte ihn.','Zurück blieb ein Trümmerfeld.']],
 ['Jakku','desert',['#8a6a45','#c2a374','#e6d3a8'],['Karge Wüstenwelt.','Rey schlug sich hier als Schrottsammlerin durch.','Überall liegen Schiffswracks.','Hier tobte eine Entscheidungsschlacht gegen das Imperium.','Zu sehen in Episode VII.']],
 ['Yavin 4','forest',['#1c4030','#3a7040','#90a060'],['Dschungelmond eines Gasriesen.','Hier lag eine Rebellenbasis.','Alte Tempel ragen aus dem Dschungel.','Von hier startet der Angriff auf den ersten Todesstern.','Zu sehen in Episode IV.']]];
+P.push(['Ahch-To','ocean',['#10283c','#2a5570','#6f8f8a'],['Inselwelt voller Ozeane.','Hier stand der erste Jedi-Tempel.','Luke zog sich hierher zurück.','Porgs nisten auf den Klippen.','Rey findet Luke dort.']],
+['Exegol','lava',['#05060a','#141a2c','#27304a'],['Verborgene Welt der Sith.','Ständige Blitze zucken.','Palpatine kehrte hier zurück.','Eine geheime Flotte lag im Boden.','Zu sehen in Episode IX.']]);
+// Bewohner und Geheimnis je Planet
+const MORE={Tatooine:['Jawas, Tusken','Unter dem Sand lauert der Sarlacc.'],Coruscant:['Billionen aus allen Völkern','Unter der Stadt liegen uralte Ebenen.'],Hoth:['Tauntauns, Wampas','Die Echo-Basis liegt tief im Eis.'],Endor:['Ewoks','Ein Bunker versteckt sich im Wald.'],Mustafar:['Mustafarianer','Die Festung steht über einem alten Ort der dunklen Seite.'],Naboo:['Menschen, Gungans','Gänge führen durch den Kern des Planeten.'],Dagobah:['Yoda, Sumpfwesen','Erstes Fragment: NACHT'],Kamino:['Kaminoaner','Der Planet wurde aus dem Jedi-Archiv gelöscht.'],Geonosis:['Geonosianer','Hier lagen frühe Pläne einer Superwaffe.'],Kashyyyk:['Wookiees','Die Bäume sind höher als Türme.'],Bespin:['Ugnaughts, Menschen','Tief unten liegt die Karbonitkammer.'],Alderaan:['Menschen','Leias Adoption blieb lange geheimnisumwoben.'],Jakku:['Schrottsammler','Im Sand liegt ein ganzer Sternzerstörer.'],'Yavin 4':['Rebellen','Die Tempel sind älter als die Rebellion.'],'Ahch-To':['Porgs, Hüterinnen','Die alten Jedi-Schriften lagen in einem Baum.'],Exegol:['Sith-Kultisten','Nur ein Wegfinder führt hierher.']};
+const LOCK={Kamino:2,Mustafar:3,'Ahch-To':4,Exegol:6};
 function noise3(x,y,z){const h=(a,b,c)=>{const s=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return s-Math.floor(s)},i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=v=>v*v*(3-2*v),u=f(x-i),v=f(y-j),w=f(z-k),l=(a,b,t)=>a+(b-a)*t;
 return l(l(l(h(i,j,k),h(i+1,j,k),u),l(h(i,j+1,k),h(i+1,j+1,k),u),v),l(l(h(i,j,k+1),h(i+1,j,k+1),u),l(h(i,j+1,k+1),h(i+1,j+1,k+1),u),v),w)}
 const fbm=(x,y,z)=>noise3(x,y,z)*.5+noise3(x*2.1,y*2.1,z*2.1)*.27+noise3(x*4.3,y*4.3,z*4.3)*.15+noise3(x*9,y*9,z*9)*.08;
@@ -201,8 +325,8 @@ function buildMap(){if(mapDone)return;mapDone=true;P.forEach((p,i)=>{const[name,
 setTimeout(()=>b.prepend(globe(p,120)),i*60);
 b.onpointerdown=()=>t=setTimeout(()=>{say('BEEP! Du hast auf '+name+' meinen versteckten Cousin gefunden! 🤖');award('Versteckter Droide')},10000);
 b.onpointerup=b.onpointerleave=()=>clearTimeout(t);
-b.onclick=()=>{const box=$('#pinfo');box.innerHTML=`<div class="panel pdetail"><h3>${name}</h3><ol>${facts.slice(0,5).map(f=>`<li>${f}</li>`).join('')}</ol></div>`;box.firstChild.prepend(globe(p,256));box.scrollIntoView({block:'nearest',behavior:'smooth'});
-if(!S.planets.includes(name)){S.planets.push(name);save()}if(S.planets.length>=5){award('Geheime Planetenkarte');box.insertAdjacentHTML('beforeend','<div class="panel">🗺️ Geheimkarte: Ahch-To, die Insel des ersten Jedi-Tempels. Hinweis: Die dunkle Seite öffnet sich, wenn du „sith“ tippst.</div>')}}})}
+b.onclick=()=>{const box=$('#pinfo');if(LOCK[name]&&plvl()<LOCK[name]){box.innerHTML=`<div class="panel">🔒 ${name} ist gesperrt. Erreiche Level ${LOCK[name]} (du bist Level ${plvl()}).</div>`;return}box.innerHTML=`<div class="panel pdetail"><h3>${name}</h3><p><b>Bewohner:</b> ${MORE[name][0]}<br><b>Geheimnis:</b> ${MORE[name][1]}</p><ol>${facts.slice(0,5).map(f=>`<li>${f}</li>`).join('')}</ol></div>`;box.firstChild.prepend(globe(p,256));box.scrollIntoView({block:'nearest',behavior:'smooth'});
+if(!S.planets.includes(name)){S.planets.push(name);S.xp+=10;if(Math.random()<.4)loot(1);save()}if(S.planets.length>=5){award('Geheime Planetenkarte');box.insertAdjacentHTML('beforeend','<div class="panel">🗺️ Geheimkarte: Ahch-To, die Insel des ersten Jedi-Tempels. Hinweis: Die dunkle Seite öffnet sich, wenn du „sith“ tippst.</div>')}}})}
 // [Name, Kategorie, Beschreibung, Klingenfarbe, Zugehörigkeit, Fähigkeiten]
 const D=[['Darth Vader','Sith','Einst Anakin Skywalker, fiel zur dunklen Seite und rettet am Ende seinen Sohn.','r','Imperium','Macht, Meisterpilot'],
 ['Luke Skywalker','Jedi','Farmjunge von Tatooine, der den ersten Todesstern zerstört.','g','Rebellenallianz','Macht, Pilot'],
@@ -424,10 +548,10 @@ if(m>DU.sf){DU.sf=m;SFX.force();const d=gap()||1;if(d<4.5){DU.stun=1.2;h.x=Math.
 const hp=num(q.hp,0,200);if(hp<DU.last&&DU.last<=120){DU.hits+=1;SFX.hit(),DU.msg='Treffer!'}DU.last=hp;DU.foe=hp;J.fk.rotation.x=DU.hit?-2.2*Math.sin(DU.hit/.3*Math.PI):q.bl?.6:0;J.fk.rotation.z=q.bl?.9:-.4}
 room.presence({s:'duel',g:DU.g,vs:DU.vs,x:+h.x.toFixed(2),z:+h.z.toFixed(2),y:+h.y.toFixed(2),ry:+J.hero.rotation.y.toFixed(2),atk:DU.atk,frc:DU.frc,bl:DU.block>0,hp:Math.max(0,DU.hp),sith:isSith(),tick:Math.floor(t/1000)}).catch(()=>{});
 if(o&&DU.foe<=0){end(true);return true}}
-$('#go').onclick=()=>{$('#go').blur();if(!init())return;leaveNet();foeShow(true);J.f.rotation.x=0;$('#hud').style.fontSize='';drop(bits);running=false;J.hero.position.set(0,0,4);J.hero.rotation.y=0;J.vx=J.vz=0;aim=null;yaw=0;mx=.5;lock();J.cam.position.set(0,3.3,8.8);J.cam.lookAt(0,1.1,0);look();held.clear();
+$('#go').onclick=()=>{$('#go').blur();if(!init())return;document.querySelectorAll('.signal').forEach(n=>n.remove());if(window.matchMedia&&window.matchMedia('(pointer:coarse)').matches&&!isFull())full(true);leaveNet();foeShow(true);J.f.rotation.x=0;$('#hud').style.fontSize='';drop(bits);running=false;J.hero.position.set(0,0,4);J.hero.rotation.y=0;J.vx=J.vz=0;aim=null;yaw=0;mx=.5;lock();J.cam.position.set(0,3.3,8.8);J.cam.lookAt(0,1.1,0);look();held.clear();
 const lv=+$('#foe').value;DU={lv,max:100+(has('life')?20:0),hp:0,foe:100,hits:0,wind:0,cd:1.5,hit:0,stun:0,force:0,block:0,fs:0,msg:'Kampf!'};DU.hp=DU.max;swing=cool=air=0;running=true;SFX.ignite();
 $('#stage').scrollIntoView({block:'nearest'});last=performance.now();const id=++run;requestAnimationFrame(t=>loop(t,id))};
-function end(win){running=false;unlock();const pts=DU.hits+(win?Math.round(DU.lv*10):0),gain=pts*5*(has('boost')?2:1);S.xp+=gain;S.best=Math.max(S.best,pts);save();if(win)award('Duellsieger');const msg=`${win?'Sieg!':'Niederlage.'} +${gain} XP`;if(win)party(msg);else{arena();hud(msg)}}
+function end(win){running=false;unlock();const pts=DU.hits+(win?Math.round(DU.lv*10):0),gain=pts*5*(has('boost')?2:1);S.xp+=gain;if(win){S.wins=(S.wins||0)+1;loot(1)}S.best=Math.max(S.best,pts);save();if(win)award('Duellsieger');const msg=`${win?'Sieg!':'Niederlage.'} +${gain} XP`;if(win)party(msg);else{arena();hud(msg)}}
 function party(msg){SFX.win();const id=++run,h=J.hero.position,el=$('#hud'),cols=['#ff4f7b','#ffd23f','#36BFFF','#4dff6a','#b66bff'],base=J.hero.rotation.y;let start=null,prev=null,boom=0;el.style.fontSize='28px';hud('🏆 '+msg);
 function frame(t){if(id!=run)return;if(start===null)start=prev=t;const e=(t-start)/1000,dt=Math.max(0,Math.min(t-prev,50))/1000;prev=t;
 if(e>4.5||!$('#arena').classList.contains('show')){el.style.fontSize='';J.f.rotation.x=0;h.y=0;drop(bits);arena();hud(msg);return}
@@ -463,10 +587,15 @@ bits=bits.filter(b=>{b.t-=dt;b.m.position.addScaledVector(b.v,dt);if(b.t>0)retur
 hud(DU.online&&!DU.peer?'Suche Gegner … Die andere Person muss ebenfalls „Online-Duell“ drücken.':`Du ${Math.max(0,DU.hp)} ❤ · Gegner ${Math.max(0,DU.foe)} ❤ · ${DU.msg}${DU.force?' · Macht in '+Math.ceil(DU.force)+' s':''}`);
 if(DU.hp<=0){R.render(J.scene,J.cam);return end(false)}R.render(J.scene,J.cam);requestAnimationFrame(t=>loop(t,id))}
 document.querySelectorAll('[data-a]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();press(b.dataset.a)});
-const st=$('#stick'),knob=st.firstChild;let sid=null;
-function move(e){const r=st.getBoundingClientRect();let x=(e.clientX-r.left-48)/40,y=(e.clientY-r.top-48)/40;const l=Math.max(1,Math.hypot(x,y));joy.x=x/l;joy.y=y/l;knob.style.transform=`translate(${joy.x*30}px,${joy.y*30}px)`}
-st.onpointerdown=e=>{sid=e.pointerId;st.setPointerCapture(sid);move(e)};st.onpointermove=e=>{if(e.pointerId==sid)move(e)};
-st.onpointerup=st.onpointercancel=st.onlostpointercapture=()=>{sid=null;joy.x=joy.y=0;knob.style.transform=''};
+const st=$('#stick'),knob=st.querySelector?st.querySelector('i'):st.firstChild,stage=$('#stage');let jid=null,lid=null,ox=0,oy=0,lx=0;
+function stickTo(x,y){let dx=(x-ox)/45,dy=(y-oy)/45;const l=Math.max(1,Math.hypot(dx,dy));joy.x=dx/l;joy.y=dy/l;knob.style.transform=`translate(${joy.x*32}px,${joy.y*32}px)`}
+function release(id){if(id==jid){jid=null;joy.x=joy.y=0;knob.style.transform=''}if(id==lid)lid=null}
+// Der Joystick steht fest. Finger darauf: laufen. Wischen irgendwo anders: Kamera drehen.
+stage.addEventListener('touchstart',e=>{if(e.target.closest&&e.target.closest('button'))return;e.preventDefault();const r=st.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+for(const t of e.changedTouches){if(jid===null&&Math.hypot(t.clientX-cx,t.clientY-cy)<r.width){jid=t.identifier;ox=cx;oy=cy;stickTo(t.clientX,t.clientY)}else if(lid===null){lid=t.identifier;lx=t.clientX}}},{passive:false});
+stage.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===jid)stickTo(t.clientX,t.clientY);else if(t.identifier===lid){yaw-=(t.clientX-lx)*.008;lx=t.clientX}}},{passive:false});
+['touchend','touchcancel'].forEach(n=>stage.addEventListener(n,e=>{for(const t of e.changedTouches)release(t.identifier)}));
+stage.addEventListener('contextmenu',e=>e.preventDefault());
 function refit(){if(R&&$('#arena').classList.contains('show')){look();R.render(J.scene,J.cam)}}
 function full(on){const st=$('#stage');st.classList.toggle('full',on);if(on&&running)lock();if(!on){unlock();yaw=0}try{const q=on?st.requestFullscreen&&st.requestFullscreen():document.fullscreenElement&&document.exitFullscreen();q&&q.catch(()=>{})}catch(e){}requestAnimationFrame(refit)}
 $('#fsopen').onclick=()=>{$('#fsopen').blur();full(true)};$('#fs').onclick=()=>{$('#fs').blur();full(!$('#stage').classList.contains('full'))};
@@ -536,7 +665,7 @@ if(k=='Tagesquiz'){const all=Object.keys(LV).flatMap(parse);let n=day;qs=[];whil
 else{qs=parse(k).sort(()=>Math.random()-.5).slice(0,10);limit=LV[k][0]}
 qi=score=0;holoSet(false,'');ask()};$('#levels').append(b)});best();
 function ask(){clearInterval(timer);const b=$('#qbox');holo.style.setProperty('--glow',8+score/3+'px');
-if(qi==10){const rank=['Junger Padawan','Jedi-Schüler','Jedi-Ritter','Jedi-Meister','Großmeister'][Math.max(0,Math.ceil(score/20)-1)],won=score>=60;S.quiz=S.quiz||{};S.quiz[level]=Math.max(S.quiz[level]||0,score);const xp=score;S.xp+=xp;save();best();
+if(qi==10){const rank=['Junger Padawan','Jedi-Schüler','Jedi-Ritter','Jedi-Meister','Großmeister'][Math.max(0,Math.ceil(score/20)-1)],won=score>=60;S.quiz=S.quiz||{};S.quiz[level]=Math.max(S.quiz[level]||0,score);const xp=score;S.xp+=xp;if(won)loot(1);save();best();
 b.innerHTML=`<div class="panel"><h3>${score} Punkte: ${rank}</h3><p>+${xp} XP. ${won?'Das Holocron öffnet sich!':'Ab 60 Punkten öffnet sich das Holocron.'}</p>${score==100?'✨ Geheimer Titel: Hüter des Holocrons':''}</div>`;
 if(won){holoSet(true,pick(['Wissen ist der erste Schritt zur Macht.','Geheimnis: Yodas Stimme und Puppe führte Frank Oz.','Geheimnis: Vaders Atem entstand mit einem Tauchregler.','Geheimnis: 1977 begann alles mit „Eine neue Hoffnung“.']));award('Holocron geöffnet')}if(score==100)award('Hüter des Holocrons');return}
 const[q,right,...w]=qs[qi];let left=limit;b.innerHTML=`<div class="panel"><p><b></b></p><div class="row"></div><p></p></div>`;b.querySelector('b').textContent=q;const clock=b.querySelector('p:last-child');const show_=()=>clock.textContent=`Frage ${qi+1}/10 · noch ${left} s · ${score} Punkte`;show_();
@@ -557,7 +686,7 @@ $('#wallet').innerHTML=`<b>${S.xp-S.spent}</b> XP Guthaben`;const g=$('#gift');g
 $('#daydeal').innerHTML='';$('#daydeal').append(card(today,'NEU HEUTE'),card(deal,'−30 %'));
 $('#items').innerHTML='';ITEMS.filter(i=>!i[0].startsWith('d')||S.own.includes(i[0])).forEach(i=>$('#items').append(card(i)))}
 const ACH=[['Seite gewählt','⚖️','Mach den Test unter Entdecken'],['Trainierter Padawan','🥋','10 Punkte in einem Duell'],['Duellsieger','🏆','Gewinne ein Duell'],['Geheime Planetenkarte','🗺️','Besuche 5 Planeten'],['Holocron geöffnet','🔷','Mindestens 60 Quizpunkte'],['Hüter des Holocrons','✨','100 Quizpunkte'],['Erster Einkauf','🛒','Kaufe etwas im Shop'],['Versteckter Droide','🤖','Halte einen Planeten lange gedrückt'],['Geheime Galaxie','🌌','Ein alter Spiele-Code …'],['Order 66','🔴','Eine berühmte Zahl tippen'],['Kinojahr 1977','🎬','Wann begann alles?'],['Dark Archives','🕳️','Folge den Hinweisen'],['Hyperspace-Modus','⚡','Umschalt und eine Taste']];
-function achievements(){const n=ACH.filter(a=>S.ach.includes(a[0])).length;$('#alist').innerHTML=`<div class="panel"><b>${n} von ${ACH.length} Erfolgen</b><div class="bar"><i style="width:${n/ACH.length*100}%"></i></div>XP gesamt: ${S.xp} · Arena-Rekord: ${S.best} · Planeten: ${S.planets.length}/14</div><div class="grid row">${ACH.map(([a,i,h])=>{const got=S.ach.includes(a);return`<div class="card medal${got?' got':''}"><span>${got?i:'🔒'}</span><b>${a}</b><small>${got?'Freigeschaltet':h}</small></div>`}).join('')}</div>`}
+function achievements(){const n=ACH.filter(a=>S.ach.includes(a[0])).length;$('#alist').innerHTML=`<div class="panel"><b>${n} von ${ACH.length} Erfolgen</b><div class="bar"><i style="width:${n/ACH.length*100}%"></i></div>XP gesamt: ${S.xp} · Arena-Rekord: ${S.best} · Planeten: ${S.planets.length}/${P.length}</div><div class="grid row">${ACH.map(([a,i,h])=>{const got=S.ach.includes(a);return`<div class="card medal${got?' got':''}"><span>${got?i:'🔒'}</span><b>${a}</b><small>${got?'Freigeschaltet':h}</small></div>`}).join('')}</div>`}
 const tips=['Halte einen Planeten lange gedrückt …','Alte Codes wirken hier noch. 1977, 66 …','Fünf Planeten enthüllen eine Karte.','Quizfrage: Wer baute C-3PO? (Anakin!)','Ich habe ein schlechtes Gefühl bei der Sache.'];
 $('#bot').onclick=()=>say('BEEP BOOP! '+pick(Math.random()<.5?facts:tips));
 let typed='',keys=[];const konami='ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a';
@@ -570,8 +699,8 @@ if(typed.endsWith('66'))fx('order66','Order 66');
 if(typed.endsWith('1977'))fx('retro','Kinojahr 1977');
 if(typed.endsWith('sith')){award('Dark Archives');show('dark')}
 if(e.shiftKey&&e.key=='H'){award('Hyperspace-Modus');hyper(null,5000)}});
-[['map','🌌','Galaxy Map','Planeten entdecken'],['arena','⚔️','Arena','3D-Duell, auch online'],['db','📚','Database','Das Lexikon'],['quiz','🧠','Holocron','Teste dein Wissen'],['hangar','🚀','Hangar','Raumschiffe'],['shop','🛒','Shop','Extras für XP'],['more','✨','Entdecken','Test, Zeitleiste, Sounds'],['ach','🏆','Erfolge','Deine Medaillen']].forEach(([id,i,n,t])=>{const b=document.createElement('button');b.className='card';b.innerHTML=`<span>${i}</span><b>${n}</b><small>${t}</small>`;b.onclick=()=>show(id);$('#tiles').append(b)});
-function homeStats(){$('#stats').innerHTML=[[S.xp-S.spent,'XP Guthaben'],[S.best,'Arena-Rekord'],[S.planets.length+'/14','Planeten'],[S.ach.length,'Erfolge']].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('')}
+[['map','🌌','Galaxy Map','Planeten entdecken'],['arena','⚔️','Arena','3D-Duell, auch online'],['db','📚','Database','Das Lexikon'],['quiz','🧠','Holocron','Teste dein Wissen'],['hangar','🚀','Hangar','Raumschiffe'],['shop','🛒','Shop','Extras für XP'],['more','✨','Entdecken','Test, Zeitleiste, Sounds'],['ach','🏆','Erfolge','Deine Medaillen'],['mission','🗺️','Missionen','Belohnungen verdienen'],['inv','🎒','Inventar','Deine Fundstücke'],['profil','👤','Profil','Level und Codes']].forEach(([id,i,n,t])=>{const b=document.createElement('button');b.className='card';b.innerHTML=`<span>${i}</span><b>${n}</b><small>${t}</small>`;b.onclick=()=>show(id);$('#tiles').append(b)});
+function homeStats(){$('#stats').innerHTML=[[S.xp-S.spent,'XP Guthaben'],[S.best,'Arena-Rekord'],[S.planets.length+'/'+P.length,'Planeten'],[S.ach.length,'Erfolge']].map(([v,l])=>`<div><b>${v}</b>${l}</div>`).join('')}
 {const c=D[day%D.length];$('#cotd').textContent=c[0]+': '+c[2]}
 let actx=null,muted=false;
 function ac(){const A=window.AudioContext||window.webkitAudioContext;if(!A)return null;actx=actx||new A();if(actx.state=='suspended')actx.resume();return actx}
@@ -629,6 +758,31 @@ setInterval(()=>{if(!calm&&!running&&!document.hidden)fxAdd('comet',Math.random(
 let lastSpark=0;addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('.card');if(c&&!calm){const r=c.getBoundingClientRect();c.style.setProperty('--ry',((e.clientX-r.left)/r.width-.5)*10+'deg');c.style.setProperty('--rx',(.5-(e.clientY-r.top)/r.height)*10+'deg')}
 const n=performance.now();if(!calm&&e.pointerType=='mouse'&&n-lastSpark>45&&!(e.target.closest&&e.target.closest('#stage'))){lastSpark=n;fxAdd('spark',e.clientX,e.clientY,600)}});
 addEventListener('pointerout',e=>{const c=e.target.closest&&e.target.closest('.card');if(c&&!c.contains(e.relatedTarget)){c.style.removeProperty('--rx');c.style.removeProperty('--ry')}});
+S.inv=S.inv||{};S.claimed=S.claimed||[];S.wins=S.wins||0;S.codes=S.codes||[];
+const LOOT=[['Credits','🪙','Gewöhnlich',40],['Schwertgriff','🔩','Gewöhnlich',25],['Fokuslinse','🔍','Selten',14],['Energiezelle','🔋','Selten',12],['Blauer Kyberkristall','🔷','Episch',6],['Violetter Kyberkristall','🟣','Episch',4],['Holocron-Splitter','🌟','Legendär',2]];
+const RC={Gewöhnlich:'#9aa7b5',Selten:'#36BFFF',Episch:'#b66bff',Legendär:'#FFC857'};
+function loot(n){for(let k=0;k<n;k++){let r=Math.random()*LOOT.reduce((a,l)=>a+l[3],0);const it=LOOT.find(l=>(r-=l[3])<0)||LOOT[0];S.inv[it[0]]=(S.inv[it[0]]||0)+(it[0]=='Credits'?25:1);say(`🎒 Gefunden: ${it[1]} ${it[0]} (${it[2]})`)}save()}
+const plvl=()=>1+Math.floor(S.xp/200),rankName=()=>plvl()<5?'Padawan':plvl()<10?'Jedi':'Meister';
+const bar=(v,max)=>`<div class="bar"><i style="width:${Math.min(100,v/max*100)}%"></i></div>`;
+const MIS=[['p3','Besuche 3 Planeten',()=>S.planets.length,3,50],['d1','Gewinne ein Duell',()=>S.wins,1,80],['q60','Erreiche 60 Quizpunkte',()=>Math.max(0,...Object.values(S.quiz||{})),60,80],['buy','Kaufe etwas im Shop',()=>S.own.length,1,40],['d5','Gewinne 5 Duelle',()=>S.wins,5,250],['inv','Sammle 4 verschiedene Gegenstände',()=>Object.keys(S.inv).length,4,100],['all','Entdecke alle Planeten',()=>S.planets.length,P.length,300]];
+function missions(){$('#mlist').innerHTML='';MIS.forEach(([id,t,val,max,xp])=>{const v=Math.min(val(),max),done=S.claimed.includes(id),d=document.createElement('div');d.className='panel';d.innerHTML=`<b>${t}</b>${bar(v,max)}<span>${v}/${max} · Belohnung ${xp} XP und ein Gegenstand </span><button></button>`;const b=d.querySelector('button');b.textContent=done?'✓ Erledigt':'Abholen';b.disabled=done||v<max;b.onclick=()=>{S.claimed.push(id);S.xp+=xp;loot(1);SFX.win();missions()};$('#mlist').append(d)})}
+function inventory(){$('#ilist').innerHTML=LOOT.map(([n,i,r])=>{const c=S.inv[n]||0;return`<div class="card medal${c?' got':''}" style="border-color:${RC[r]}"><span>${c?i:'❔'}</span><b>${n}</b><small style="color:${RC[r]}">${r}</small><small>Anzahl: ${c}</small></div>`}).join('')}
+function profile(){const l=plvl();$('#pstats').innerHTML=`<h3>Level ${l} · ${rankName()}</h3>${bar(S.xp%200,200)}<p>Noch ${200-S.xp%200} XP bis Level ${l+1}</p><p>XP gesamt: ${S.xp} · Duellsiege: ${S.wins}<br>Erfolge: ${S.ach.length} · Gegenstände: ${Object.keys(S.inv).length}/${LOOT.length} · Planeten: ${S.planets.length}/${P.length}</p>`;$('#pname').value=S.name||'';$('#pside').value=S.side||'Helle Seite'}
+$('#pname').oninput=()=>{S.name=$('#pname').value.slice(0,20);save()};$('#pside').onchange=()=>{S.side=$('#pside').value;save()};
+ACH.push(['Quizmeister','🧠','Mindestens 90 Quizpunkte'],['Alle Planeten entdeckt','🪐','Besuche jede Welt'],['Verbotenes Archiv','🗝️','Finde den geheimen Code']);
+function checkAch(){if(Object.values(S.quiz||{}).some(v=>v>=90))award('Quizmeister');if(S.planets.length>=P.length)award('Alle Planeten entdeckt')}
+const open_=()=>S.codes.includes('NACHTSTERN');
+function forbidden(){$('#ftext').innerHTML=open_()?'<b>+++ ZUGRIFF GEWÄHRT +++</b><br><br>Archiveintrag 1: Die ersten Jedi hüteten ihr Wissen auf Ahch-To.<br>Archiveintrag 2: Auf Exegol verbargen die Sith ihre Flotte.<br>Archiveintrag 3: Der erste Film hieß 1977 noch schlicht „Star Wars“.':'<b>+++ ZUGRIFF VERWEIGERT +++</b><br>Benötigte Berechtigung: ???<br>Versuche den Code zu finden.<br><br><small>Zwei Fragmente, ein Wort: eines ruht im Sumpf, eines reist durch die Nachrichten.</small>';$('#fform').style.display=open_()?'none':''}
+const CODES={NACHTSTERN:()=>{award('Verbotenes Archiv')},KYBER:()=>{S.inv['Blauer Kyberkristall']=(S.inv['Blauer Kyberkristall']||0)+1},MACHT:()=>{S.xp+=100}};
+document.querySelectorAll('.codeform').forEach(f=>{const inp=f.querySelector('input'),out=f.querySelector('span');f.querySelector('button').onclick=()=>{const c=inp.value.trim().toUpperCase();inp.value='';
+if(!CODES[c]){out.textContent='🤖 Bzzt! Falscher Code. Netter Versuch.';SFX.warn();return}if(S.codes.includes(c)){out.textContent='Diesen Code hast du schon benutzt.';return}S.codes.push(c);CODES[c]();save();SFX.win();out.textContent='✅ Code angenommen!';if(c=='NACHTSTERN')show('forbidden')}});
+const NEWS=['Neues Tagesangebot im Shop eingetroffen.','Die Galaxy Map verzeichnet neue Welten.','Gerücht: Ein verbotenes Archiv hinter drei Fragezeichen …','Abgefangenes Signal, zweites Fragment: STERN','Neue Missionen für junge Padawane verfügbar.','Fordere Freunde zum Online-Duell heraus.','Das Holocron öffnet sich ab 60 Punkten.'];
+let ni=0;const news=()=>{const el=$('.ticker span');if(el)el.textContent='📡 HOLONET: '+NEWS[ni++%NEWS.length]};news();setInterval(news,5000);
+function signal(){if(running||$('#arena').classList.contains('show'))return;const d=document.createElement('div');d.className='signal panel';d.innerHTML='<b>⚠️ Ein unbekanntes Signal wurde entdeckt …</b><p>Was tust du?</p><div class="row"><button>Untersuchen</button><button>Melden</button><button>Ignorieren</button></div>';
+d.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{const p=d.querySelector('p');d.querySelector('.row').innerHTML='';if(i==0){if(Math.random()<.7){loot(1);p.textContent='Du findest eine Rettungskapsel mit Fracht. Sieh ins Inventar!'}else p.textContent='Nur ein verwirrter Droide. BEEP.'}else if(i==1){S.xp+=20;save();p.textContent='Die Flotte dankt dir: +20 XP.'}else p.textContent='Das Signal verstummt … vorerst.';setTimeout(()=>d.remove(),3500)});document.body.append(d)}
+if(Math.random()<.5)setTimeout(signal,4000);
+let lastLv=plvl();setInterval(()=>{if(plvl()>lastLv){lastLv=plvl();say(`⭐ Level ${lastLv}! Du bist jetzt ${rankName()}.`);SFX.win()}},1500);
+function extra(id){if(id=='arena')document.querySelectorAll('.signal').forEach(n=>n.remove());checkAch();if(id=='mission')missions();if(id=='inv')inventory();if(id=='profil')profile();if(id=='forbidden')forbidden();if(id=='map')[...$('#planets').children].forEach((b,i)=>{const need=LOCK[P[i][0]];if(b.style)b.style.opacity=need&&plvl()<need?.45:1;b.title=need&&plvl()<need?'Gesperrt bis Level '+need:''})}
 window.homeReady=true;homeStats();
 $('#quick').onclick=()=>hyper(()=>show('arena'),900);
 show('home');say('BEEP BOOP! Willkommen. Tippe mich an.');
